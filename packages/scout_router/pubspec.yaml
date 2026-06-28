@@ -11,7 +11,7 @@ homepage: https://github.com/wirecept/scout
 documentation: https://github.com/wirecept/scout/tree/main/scout_router#readme
 topics:
   - scout
-  - go_router
+  - go-router
   - routing
   - code-generation
   - build-runner
