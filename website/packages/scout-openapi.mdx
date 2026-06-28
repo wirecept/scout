@@ -1,0 +1,85 @@
+---
+title: scout_openapi
+description: Generate OpenAPI 3.1 specs from Dart service annotations.
+---
+
+`scout_openapi` analyses your Dart API service classes and produces an OpenAPI 3.1 spec. It feeds into `scout_builder`'s analysis pipeline and can also generate standalone specs.
+
+## Annotate your services
+
+```dart
+import 'package:scout_annotations/scout_annotations.dart';
+
+@ApiService(basePath: '/api/v1')
+class AttendanceService {
+  @Endpoint(
+    path: '/attendance/mark',
+    method: HttpMethod.post,
+    body: ['classId', 'date', 'records'],
+    responses: {200: 'AttendanceResult', 400: 'ValidationError'},
+  )
+  Future<AttendanceResult> markAttendance(AttendanceRequest request) { ... }
+
+  @Endpoint(
+    path: '/attendance',
+    method: HttpMethod.get,
+    queryParams: ['semesterId', 'subjectId'],
+    responses: {200: 'AttendanceListResponse'},
+  )
+  Future<AttendanceListResponse> listAttendance({...}) { ... }
+}
+```
+
+## Configuration
+
+In `build.yaml`:
+
+```yaml
+targets:
+  $default:
+    builders:
+      scout_openapi:scout_openapi:
+        options:
+          title: School Management API
+          version: 3.14.1
+          base_url: https://api.schoolapp.example.com
+          exclude_internal: true
+          allow_unresolved_overrides: false   # fail on unknown body fields
+```
+
+`allow_unresolved_overrides: false` (the default) makes the build fail if you reference a field in `body: ['fieldName']` that doesn't exist on the request class. Catches typos at build time.
+
+## Generic wrappers
+
+Parameterized response types are fully supported:
+
+```dart
+@Endpoint(path: '/students', responses: {200: 'Page<Student>'})
+Future<Page<Student>> listStudents() { ... }
+```
+
+Produces a `PageStudent` schema in the OpenAPI spec with all `Student` fields inlined. Nesting up to two levels deep works (`Page<ApiResponse<Student>>` → `PageApiResponseStudent`).
+
+## Separate request/response schemas
+
+If your request and response JSON keys differ (common with `json_serializable` using `@JsonKey(name: 'snake_case')` on Dart camelCase fields), Scout detects the divergence automatically. The OpenAPI spec uses the correct JSON key, not the Dart field name.
+
+## Generating a standalone spec
+
+```sh
+scout export --target openapi
+```
+
+Writes `openapi.yaml` to `.scout/exports/`. You can also fetch it over HTTP when `scout serve` is running:
+
+```sh
+curl http://localhost:4242/api/v1/openapi
+```
+
+## Known limitations
+
+- Static analysis only: dynamic paths (`'/$prefix/resource'`) can't be resolved
+- Generic wrapper depth > 2 levels may produce incomplete schemas
+- `@JsonKey` in `fromJson` body methods (not field declarations) isn't detected
+
+See [Contributing](/contributing) for workarounds.

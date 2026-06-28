@@ -1,0 +1,107 @@
+---
+title: Claude Code
+description: Connect Scout to Claude Code via MCP so Claude answers capability questions without reading source files.
+---
+
+With this setup, Claude Code calls Scout's MCP server instead of scanning your source files. "What can a teacher do?" becomes a single tool call.
+
+## Setup
+
+<Steps>
+  <Step title="Run scout scan">
+    ```sh
+    scout scan
+    ```
+  </Step>
+  <Step title="Add Scout to .claude/settings.json">
+    Create or update `.claude/settings.json` in your project root:
+
+    ```json
+    {
+      "mcpServers": {
+        "scout": {
+          "command": "scout",
+          "args": ["serve", "--mcp", "--transport", "stdio"]
+        }
+      }
+    }
+    ```
+
+    Claude Code starts `scout serve` as a subprocess when it launches. No separate process to manage.
+  </Step>
+  <Step title="Restart Claude Code">
+    Scout capabilities appear in the MCP tool list.
+  </Step>
+</Steps>
+
+## What it looks like in practice
+
+```
+You: What can a teacher do in this app?
+
+Claude: Based on Scout's capability graph:
+
+  Attendance Management (3)
+  • Mark Attendance — record attendance for class sessions
+    Route: POST /attendance/mark | Requires: attendance:write
+  • View Attendance — view subject-wise summaries
+    Route: GET /attendance | Roles: all-auth
+  • Export Attendance Report — export as PDF or CSV
+    Route: GET /attendance/export | Requires: attendance:read
+
+  Academic Records (4)
+  • Submit Grades — enter and submit final grades
+  • View Grades — view student grade records
+  • Export Grade Report — generate grade PDFs
+  • Create Assessment — set up new assessments
+
+  Total: 10 capabilities across 4 categories.
+  (Called get_role_capabilities({ role: "teacher" }) — 1 MCP round-trip)
+```
+
+```
+You: Can a student mark attendance?
+
+Claude: No. mark_attendance requires attendance:write, which is only held by
+teacher and admin roles. Students have attendance:read only.
+(Called check_access({ role: "student", capability_id: "mark_attendance" }))
+```
+
+## Add a CLAUDE.md hint
+
+This is optional but helps Claude understand the project before you ask anything:
+
+```markdown
+## App Capabilities (Scout)
+
+This app has 41 capabilities across 5 roles.
+Scout MCP is connected — ask capability questions directly.
+
+Key tools:
+- get_role_capabilities({ role: "X" }) — what can role X do?
+- check_access({ role: "X", capability_id: "Y" }) — can X do Y?
+- find_capability_for_route({ path: "/foo" }) — what capability owns this route?
+
+Before implementing any new screen: check if a @Capability annotation exists.
+Before calling an API: check the capability's api_ids for the correct endpoint.
+```
+
+<Tip>
+Run `scout ai context --format claude-code` to generate this snippet automatically from your actual capability graph. It includes your real role names and capability counts.
+</Tip>
+
+## Token savings
+
+| Query | Without Scout | With Scout |
+|---|---|---|
+| "What can a teacher do?" | ~47,000 tokens (full codebase) | ~1,500 tokens |
+| "What does mark_attendance do?" | ~4,000 tokens (file read) | ~305 tokens |
+| App-wide context | ~47,000 tokens | ~14,000 tokens (full manifest) |
+
+## Troubleshooting
+
+**MCP tools not showing in Claude Code:** Restart Claude Code after editing `.claude/settings.json`. Check that `scout` is on your PATH with `which scout`.
+
+**`scout serve` fails to start:** Run `scout doctor`. The most common cause is a stale manifest. Run `scout scan` first.
+
+**Capabilities are out of date:** Run `scout scan` to regenerate the manifest. `scout serve --watch` auto-reloads when the manifest changes.

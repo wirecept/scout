@@ -1,0 +1,74 @@
+---
+title: Contributing
+description: How to contribute to Scout, and known limitations to be aware of.
+---
+
+## Development setup
+
+```sh
+git clone https://github.com/wirecept/scout
+cd scout
+dart pub get
+dart test
+```
+
+The repo is a Dart workspace with four packages:
+
+```
+packages/
+  scout_annotations/   # zero deps — start here for annotation changes
+  scout_openapi/       # OpenAPI generation
+  scout_router/        # go_router analysis
+  scout/               # umbrella: re-exports + ScoutManifest model
+```
+
+`scout_builder` and `scout_cli` are not in this repo yet — they'll be added in V1.
+
+## Where to start
+
+**Adding a field to `@Capability`:** `packages/scout_annotations/lib/src/capability.dart`. Then update the JSON Schema at `docs/schema/v1/manifest.json`. Then update `ScoutManifest.fromJson` in `packages/scout/lib/src/manifest.dart`.
+
+**Fixing an OpenAPI generation bug:** `packages/scout_openapi/lib/src/`. The main files are `schema_builder.dart` (schema generation), `endpoint_extractor.dart` (endpoint discovery), and `openapi_spec.dart` (the output model).
+
+**Fixing a router extraction bug:** `packages/scout_router/lib/src/`. Start with `route_extractor.dart` (the AST visitor) and `symbol_index.dart` (cross-file resolution).
+
+## Running tests
+
+```sh
+# All packages
+dart test
+
+# Single package
+cd packages/scout_openapi && dart test
+
+# With coverage
+dart test --coverage=coverage && dart pub run coverage:format_coverage --lcov --in=coverage --out=lcov.info
+```
+
+## Known limitations
+
+These are documented honestly. Workarounds are included.
+
+**Static analysis only.** Dynamic path segments, `if (env.isDebug) GoRoute(...)`, and computed annotation values can't be resolved. Use literal strings; for conditional routes, exclude debug routes via `private_routes`.
+
+**Cross-file routing by name.** If two files define a top-level variable with the same name, the `SymbolIndex` uses whichever was scanned last. This only causes a collision if you have `final routes = [...]` in multiple files. Use unique names (`authRoutes`, not `routes`).
+
+**Generic wrapper depth max 2.** `Page<Pet>` works. `Page<ApiResponse<Pet>>` works. Three levels deep generates correct but unwieldy schema names.
+
+**No Dart SDK in the remote CI environment.** Verify locally with `dart test` before pushing; the GitHub Actions CI runs full tests.
+
+**`@JsonKey` in `fromJson` body methods.** `scout_openapi` detects `@JsonKey` on field declarations and constructor parameters. It doesn't detect `@JsonKey` used programmatically inside a `fromJson` method body. Workaround: use field-level or constructor-parameter-level `@JsonKey`.
+
+**`SchemaObject.copyWith` completeness.** New fields added to `SchemaObject` must be manually added to `copyWith`. Forgetting silently drops the field. Add a test for each new field.
+
+**No guard extraction in `scout_router`.** `GoRoute(redirect: ...)` is parsed but the guard function identifier isn't extracted. Routes with redirects are included in output without a `guard` field.
+
+**MCP tools are read-only.** The 8 MCP tools only read. Use `scout ai suggest-annotations` (CLI) for write-back. Direct source modification via MCP is not planned.
+
+## Submitting a PR
+
+1. Check [open issues](https://github.com/wirecept/scout/issues) for an existing discussion
+2. For new features, open an issue first to discuss approach
+3. Keep PRs focused: one thing per PR
+4. Add tests for any new behavior
+5. Update `docs/schema/v1/manifest.json` if you change the manifest format

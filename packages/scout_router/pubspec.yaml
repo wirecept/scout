@@ -1,0 +1,31 @@
+name: scout_router
+description: >
+  Scout Router — statically analyse your go_router configuration and emit a
+  structured route manifest (YAML, JSON, or Markdown) at compile time. Part of
+  the Scout Application Capability Intelligence Platform. Zero runtime overhead,
+  no reflection.
+version: 0.1.0
+repository: https://github.com/wirecept/scout
+issue_tracker: https://github.com/wirecept/scout/issues
+homepage: https://github.com/wirecept/scout
+documentation: https://github.com/wirecept/scout/tree/main/scout_router#readme
+topics:
+  - scout
+  - go_router
+  - routing
+  - code-generation
+  - build-runner
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  analyzer: ">=6.4.1 <8.0.0"
+  build: "^2.4.0"
+  glob: "^2.1.0"
+  path: "^1.9.0"
+
+dev_dependencies:
+  build_runner: "^2.4.0"
+  lints: "^3.0.0"
+  test: "^1.24.0"

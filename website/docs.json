@@ -1,0 +1,114 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Scout",
+  "colors": {
+    "primary": "#6366f1",
+    "light": "#818cf8",
+    "dark": "#4338ca"
+  },
+  "favicon": "/logo/scout.svg",
+  "navigation": {
+    "anchors": [
+      {
+        "anchor": "Documentation",
+        "icon": "book-open",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "introduction"
+            ]
+          },
+          {
+            "group": "Learn",
+            "pages": [
+              "learn/install",
+              "learn/annotate",
+              "learn/ci"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/capability",
+              "reference/annotations",
+              "reference/cli",
+              "reference/mcp"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/claude-code",
+              "guides/cursor-windsurf",
+              "guides/gdpr",
+              "guides/school-app",
+              "guides/healthcare"
+            ]
+          },
+          {
+            "group": "Packages",
+            "pages": [
+              "packages/scout",
+              "packages/scout-openapi",
+              "packages/scout-router"
+            ]
+          },
+          {
+            "group": "Contributing",
+            "pages": [
+              "contributing",
+              "contributing/roadmap"
+            ]
+          }
+        ]
+      }
+    ],
+    "global": {
+      "anchors": [
+        {
+          "anchor": "GitHub",
+          "href": "https://github.com/wirecept/scout",
+          "icon": "github"
+        },
+        {
+          "anchor": "pub.dev",
+          "href": "https://pub.dev/packages/scout",
+          "icon": "box"
+        }
+      ]
+    }
+  },
+  "logo": {
+    "light": "/logo/scout.svg",
+    "dark": "/logo/scout.svg"
+  },
+  "background": {
+    "color": {
+      "light": "#ffffff",
+      "dark": "#0f172a"
+    }
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/wirecept/scout"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Get Started",
+      "href": "/learn/install"
+    }
+  },
+  "search": {
+    "prompt": "Ask anything about Scout..."
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/wirecept/scout"
+    }
+  }
+}

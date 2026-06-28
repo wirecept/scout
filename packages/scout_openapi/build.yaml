@@ -1,0 +1,39 @@
+builders:
+  scout_openapi:
+    import: "package:scout_openapi/scout_openapi.dart"
+    builder_factories: ["openApiBuilder"]
+    # Default output is api_spec.yaml. If you change output_format to json,
+    # update build_extensions in your project's build.yaml to ["api_spec.json"].
+    build_extensions: { "$package$": ["api_spec.yaml"] }
+    auto_apply: none
+    build_to: source
+    defaults:
+      options:
+        # OpenAPI spec info
+        title: API Specification
+        version: 1.0.0
+        # description: "Optional description of your API"
+
+        # Server base URL written into the spec's `servers:` block.
+        base_url: https://api.example.com
+
+        # Output format: yaml | json
+        output_format: yaml
+
+        # Output file path (relative to package root).
+        # Defaults to api_spec.<output_format>
+        # output_path: api_spec.yaml
+
+        # Glob patterns for files to scan.
+        scan_path: lib/**/*.dart
+        model_scan_path: lib/**/*.dart
+
+        # When true, endpoints annotated with `@Endpoint(internal: true)` are
+        # excluded from the generated spec.
+        exclude_internal: false
+
+        # Optional contact information written into the spec.
+        # contact:
+        #   name: API Support
+        #   url: https://example.com/support
+        #   email: api@example.com

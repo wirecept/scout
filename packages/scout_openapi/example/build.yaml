@@ -1,0 +1,14 @@
+targets:
+  $default:
+    builders:
+      scout_openapi:scout_openapi:
+        options:
+          title: Petstore API
+          version: 1.0.0
+          description: A sample Petstore API demonstrating scout_openapi.
+          base_url: https://petstore.example.com
+          output_format: yaml
+          exclude_internal: true
+          contact:
+            name: API Support
+            email: api@petstore.example.com

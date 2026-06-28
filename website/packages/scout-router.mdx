@@ -1,0 +1,99 @@
+---
+title: scout_router
+description: Extract route information from go_router setups, including cross-file spread resolution.
+---
+
+`scout_router` reads your `go_router` configuration and produces structured route data: paths, access levels, parameters, and widget class names. It's an internal dependency of `scout_builder`.
+
+## What gets extracted
+
+From this router setup:
+
+```dart
+// lib/app/router.dart
+final class AppRouter {
+  static const publicRoutes = ['/login', '/register', '/'];
+  static const adminRoutes = ['/admin', '/admin/users'];
+
+  static final GoRouter router = GoRouter(
+    routes: [
+      ...authRoutes,         // cross-file spread
+      ...attendanceRoutes,   // cross-file spread
+    ],
+  );
+}
+```
+
+```dart
+// lib/features/attendance/routes.dart
+final attendanceRoutes = [
+  GoRoute(
+    path: '/attendance',
+    builder: (context, state) => const AttendanceOverviewScreen(),
+    routes: [
+      GoRoute(
+        path: 'mark',
+        builder: (context, state) => const MarkAttendanceScreen(),
+      ),
+    ],
+  ),
+];
+```
+
+Scout produces:
+
+```json
+[
+  { "id": "attendance_overview", "path": "/attendance", "widget": "AttendanceOverviewScreen", "access": "authenticated" },
+  { "id": "mark_attendance", "path": "/attendance/mark", "widget": "MarkAttendanceScreen", "access": "authenticated" }
+]
+```
+
+## Cross-file spread resolution
+
+The `...attendanceRoutes` spread is resolved by name using a `SymbolIndex` that scans all files under `model_scan_path`. This works as long as route list variable names are unique across the codebase, which they always are in practice (`authRoutes`, `attendanceRoutes`, not just `routes`).
+
+## Access level assignment
+
+Configure access level rules in `build.yaml`:
+
+```yaml
+targets:
+  $default:
+    builders:
+      scout_router:scout_router:
+        options:
+          router_file: lib/app/router.dart
+          router_class: AppRouter
+          access_levels:
+            publicRoutes: public
+            adminRoutes: admin
+          path_prefix_rules:
+            /admin: admin
+          default_access: authenticated
+          model_scan_path: lib/**/*.dart
+```
+
+## Route parameters
+
+Path parameters are extracted automatically:
+
+```dart
+GoRoute(
+  path: ':semesterId',
+  builder: (context, state) {
+    final args = state.extra as AttendanceDetailArgs;
+    return AttendanceDetailScreen(args: args);
+  },
+)
+```
+
+→ `"path": "/attendance/:semesterId"`, `"params": ["semesterId"]`
+
+## Known limitations
+
+- `if (env.isDebug) GoRoute(...)`: the condition isn't evaluated; the route is always included
+- `redirect:` parameters are parsed but the guard function isn't extracted (planned for V1)
+- Dynamic path segments with runtime variables can't be resolved
+
+See [Contributing](/contributing) for workarounds.

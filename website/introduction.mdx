@@ -1,0 +1,73 @@
+---
+title: What is Scout?
+description: Scout generates a structured capability graph from your Flutter source at compile time, so AI tools can answer "what can a teacher do?" in one round-trip instead of scanning dozens of files.
+---
+
+AI tools can read your routes and API signatures, but they still can't answer "what can a teacher do?" without scanning dozens of source files first. Scout fixes this by generating a `scout.manifest.json` at compile time: a structured capability graph your AI tools query directly, with no runtime overhead.
+
+```sh
+scout scan
+```
+
+```
+Scout scan complete — 847ms
+
+  Sources:   34 routes | 67 API endpoints | 28 @Capability annotations
+  Result:    41 capabilities (28 explicit, 9 inferred, 4 candidates)
+  Coverage:  85%
+```
+
+With the MCP server running, Claude answers capability questions in a single tool call:
+
+```
+You: What can a teacher do in this app?
+
+Claude: A teacher has 10 capabilities across 4 categories:
+
+  Attendance Management
+  • Mark Attendance      POST /attendance/mark
+  • View Attendance      GET /attendance
+  • Export Attendance    GET /attendance/export
+
+  Academic Records
+  • Submit Grades, View Grades, Export Grade Report, Create Assessment
+
+  Called get_role_capabilities({ role: "teacher" }) — 1 round-trip
+```
+
+## What you get
+
+<CardGroup cols={2}>
+  <Card title="Capability graph" icon="diagram-project">
+    Every user-facing action mapped to its routes, permissions, and roles. Committed to git and diffable in CI like any source file.
+  </Card>
+  <Card title="MCP server" icon="server">
+    Claude Code, Cursor, and Windsurf query your capability graph directly. One tool call instead of reading 30+ source files.
+  </Card>
+  <Card title="CI gates" icon="shield">
+    Removed capabilities and narrowed permissions fail the build before they reach users.
+  </Card>
+  <Card title="GDPR records" icon="file-contract">
+    One command generates a GDPR Article 30 Data Processing record straight from your annotations.
+  </Card>
+</CardGroup>
+
+## How it works
+
+Scout analyses your Flutter source at build time. No reflection, no runtime agent. It pulls from three places:
+
+1. **GoRouter routes**: path, access level, parameters
+2. **Dart API annotations**: endpoints, schemas, request and response shapes
+3. **`@Capability` annotations**: your explicit declarations, optional but recommended
+
+Annotations take priority when present. For unannotated screens, Scout infers from route names and widget class names. You get a working capability graph from a cold project on day one, and sharpen it incrementally as you add annotations.
+
+## Packages
+
+| Package | What it does |
+|---|---|
+| `scout_annotations` | `@Capability`, `@Permission`, `@Workflow`, `@FeatureFlag`, `@Owner` — zero dependencies |
+| `scout_builder` | build_runner plugin that generates `scout.manifest.json` |
+| `scout_cli` | The `scout` executable: init, scan, doctor, validate, diff, visualize, export, audit |
+| `scout_mcp` | MCP server (7 tools) + HTTP REST API |
+| `scout` | Umbrella: annotations + `ScoutManifest` typed model |

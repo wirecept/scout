@@ -1,0 +1,47 @@
+builders:
+  scout_router:
+    import: "package:scout_router/scout_router.dart"
+    builder_factories: ["routeInspectorBuilder"]
+    # Default output is route_map.yaml. If you change output_format, update
+    # build_extensions in your project's build.yaml to match the new filename,
+    # e.g. ["route_map.json"] or ["route_map.md"].
+    build_extensions: { "$package$": ["route_map.yaml"] }
+    auto_apply: none
+    build_to: source
+    defaults:
+      options:
+        # Path to your go_router configuration file (relative to package root).
+        router_file: lib/router.dart
+
+        # Class name that contains your GoRouter definitions.
+        router_class: AppRouter
+
+        # Output format: yaml | json | markdown
+        output_format: yaml
+
+        # Output file path (relative to package root).
+        # Defaults to route_map.<output_format>
+        # output_path: route_map.yaml
+
+        # Map of static List field names in [router_class] to access-level labels.
+        # The extractor checks these in declaration order; first match wins.
+        access_levels:
+          nonSecurePages: public
+          adminWebPages: adminWeb
+          adminPages: admin
+          userPages: user
+
+        # Map of path prefixes to access-level labels.
+        # Applied after the list-based rules above; first prefix match wins.
+        path_prefix_rules:
+          /admin-web: adminWeb
+          /admin: admin
+
+        # Access level assigned when no rule matches.
+        default_access: authenticated
+
+        # Glob pattern to scan for model classes used in extra: types.
+        model_scan_path: lib/**/*.dart
+
+        # Routes to exclude from the output (full paths or relative path segments).
+        private_routes: []

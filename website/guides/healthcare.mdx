@@ -1,0 +1,160 @@
+---
+title: Healthcare app
+description: Scout for HIPAA/GDPR-compliant Flutter apps. Generate Article 30 records automatically from capability annotations.
+---
+
+Scout's GDPR tagging generates Article 30 records directly from your annotations. Your compliance documentation stays in sync with your code because it comes from your code.
+
+## App at a glance
+
+| | |
+|---|---|
+| Platform | Flutter mobile |
+| Roles | `patient`, `nurse`, `doctor`, `admin`, `receptionist` |
+| Capabilities | 35 |
+| GDPR-tagged | 18 personal + 6 sensitive (Article 9) |
+
+## Annotating health data screens
+
+```dart
+@Capability(
+  id: 'view_medical_history',
+  label: 'View Medical History',
+  category: 'Clinical Records',
+  description: 'Access the full medical history of a patient, including diagnoses, '
+      'medications, allergies, and past procedures.',
+  permissions: ['records:read'],
+  preconditions: ['authenticated_user', 'patient_consent_given'],
+  owner: 'clinical-team',
+  gdpr: GdprClass.sensitive,
+  offlineCapable: false,
+)
+class MedicalHistoryScreen extends StatelessWidget { ... }
+
+@Capability(
+  id: 'view_prescription',
+  label: 'View Prescription',
+  category: 'Prescriptions',
+  permissions: ['prescriptions:read'],
+  owner: 'pharmacy-team',
+  gdpr: GdprClass.sensitive,
+)
+class PrescriptionScreen extends StatelessWidget { ... }
+
+@Capability(
+  id: 'book_appointment',
+  label: 'Book Appointment',
+  category: 'Appointments',
+  permissions: ['appointments:write'],
+  owner: 'scheduling-team',
+  gdpr: GdprClass.personal,
+)
+class BookAppointmentScreen extends StatelessWidget { ... }
+```
+
+## What the Article 30 record looks like
+
+```sh
+scout audit gdpr
+```
+
+```
+GDPR Article 30 Data Processing Activity Record
+Generated: 2026-06-21 | App: Patient Portal v2.3.0
+
+SPECIAL CATEGORY DATA (Article 9) — 6 capabilities
+Lawful basis: Explicit consent / Healthcare provision
+
+  view_medical_history       [clinical-team]
+    Data: Medical history, diagnoses, medications, allergies
+    Permissions: records:read | Roles: doctor, nurse
+
+  view_prescription          [pharmacy-team]
+    Data: Prescription details, dosages, medication names
+    Permissions: prescriptions:read | Roles: patient, doctor, nurse
+
+  view_lab_results           [clinical-team]
+    Data: Laboratory test results
+    Permissions: records:read | Roles: doctor, nurse, patient
+
+  record_vital_signs         [clinical-team]
+    Data: Blood pressure, heart rate, temperature, weight
+    Permissions: records:write | Roles: nurse, doctor
+
+  update_diagnosis           [clinical-team]
+    Data: Diagnosis codes, clinical notes
+    Permissions: records:write | Roles: doctor
+
+  view_imaging_results       [radiology-team]
+    Data: X-ray, MRI, CT scan reports
+    Permissions: imaging:read | Roles: doctor, radiologist
+
+PERSONAL DATA (Article 6) — 18 capabilities
+Lawful basis: Contract / Legitimate interest
+  book_appointment, view_appointment_history, update_patient_profile, ...
+
+RETENTION SUMMARY
+  Special category: doctor:90d, nurse:30d (per consent form)
+  Personal data: 7 years (billing regulatory requirement)
+```
+
+Export as HTML for your DPO:
+
+```sh
+scout audit gdpr --format html > gdpr-$(date +%Y-%m-%d).html
+```
+
+## Role audit
+
+```sh
+scout audit role doctor
+```
+
+```
+Capabilities for role: doctor
+
+  Clinical Records (5)
+  ✓ view_medical_history    [sensitive]  records:read
+  ✓ update_diagnosis        [sensitive]  records:write
+  ✓ view_lab_results        [sensitive]  records:read
+  ✓ view_imaging_results    [sensitive]  imaging:read
+  ✓ add_clinical_note       [sensitive]  records:write
+
+  Prescriptions (3)
+  ✓ view_prescription       [sensitive]  prescriptions:read
+  ✓ issue_prescription      [sensitive]  prescriptions:write
+  ✓ refill_prescription     [sensitive]  prescriptions:write
+
+  Total: 10 capabilities | 8 sensitive | 2 personal
+```
+
+## CI enforcement
+
+```yaml
+- name: Scout compliance check
+  run: |
+    scout validate --strict
+    scout audit gdpr --fail-on-unowned-sensitive
+    scout diff --fail-on-breaking
+```
+
+`--fail-on-unowned-sensitive` ensures every sensitive capability has an accountable team before it ships. A new screen touching health data with no `owner` field fails the build.
+
+## CLAUDE.md for healthcare projects
+
+```markdown
+## Healthcare App Context
+
+This is a HIPAA/GDPR-compliant patient portal.
+
+24 capabilities access protected health information (PHI).
+
+Before implementing any feature involving patient data:
+1. Check manifest.json for the capability's gdpr classification
+2. Confirm the capability's permissions list is correct
+3. Run scout validate — it rejects sensitive capabilities without owners
+
+Run `scout audit gdpr` to see the current Article 30 record.
+
+Scout MCP is connected. Ask: "what patient data does a nurse access?"
+```

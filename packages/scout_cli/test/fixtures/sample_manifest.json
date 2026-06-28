@@ -1,0 +1,83 @@
+{
+  "$schema": "https://scout-standard.dev/schema/v1/manifest.json",
+  "scout_version": "1.0",
+  "generated_at": "2026-06-21T10:00:00Z",
+  "app": {
+    "name": "School App",
+    "type": "flutter_mobile",
+    "version": "1.0.0"
+  },
+  "capabilities": [
+    {
+      "category": "academic",
+      "confidence": 1.0,
+      "description": "Shows subject-wise attendance summary.",
+      "discovery_tier": "annotated",
+      "id": "view_attendance",
+      "label": "View Attendance",
+      "offline_capable": false,
+      "permissions": ["role_student", "role_teacher"],
+      "requires_auth": true,
+      "route_id": "attendance_route",
+      "source_file": "lib/screens/attendance_screen.dart"
+    },
+    {
+      "category": "academic",
+      "confidence": 1.0,
+      "description": "Record attendance for a class session.",
+      "discovery_tier": "annotated",
+      "id": "mark_attendance",
+      "label": "Mark Attendance",
+      "offline_capable": false,
+      "permissions": ["role_teacher"],
+      "preconditions": ["authenticated_user"],
+      "requires_auth": true,
+      "route_id": "mark_attendance_route",
+      "source_file": "lib/screens/mark_attendance_screen.dart"
+    },
+    {
+      "category": "fees",
+      "confidence": 0.85,
+      "description": "Export the generated reports to CSV or PDF.",
+      "discovery_tier": "inferred",
+      "id": "export_report",
+      "label": "Export Report",
+      "offline_capable": false,
+      "requires_auth": true,
+      "route_id": "export_route"
+    },
+    {
+      "category": "admin",
+      "confidence": 1.0,
+      "description": "View system audit logs.",
+      "discovery_tier": "annotated",
+      "id": "view_audit_logs",
+      "label": "View Audit Logs",
+      "offline_capable": false,
+      "requires_auth": true,
+      "route_id": "audit_log_route"
+    }
+  ],
+  "routes": [
+    {
+      "access": "authenticated",
+      "id": "attendance_route",
+      "path": "/attendance"
+    },
+    {
+      "access": "authenticated",
+      "id": "mark_attendance_route",
+      "path": "/attendance/mark"
+    },
+    {
+      "access": "authenticated",
+      "id": "export_route",
+      "path": "/reports/export"
+    },
+    {
+      "access": "admin",
+      "id": "audit_log_route",
+      "path": "/admin/audit-log"
+    }
+  ]
+}

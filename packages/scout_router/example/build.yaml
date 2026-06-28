@@ -1,0 +1,14 @@
+targets:
+  $default:
+    builders:
+      scout_router:scout_router:
+        options:
+          router_file: lib/app_router.dart
+          router_class: AppRouter
+          output_format: markdown
+          access_levels:
+            publicRoutes: public
+            adminRoutes: admin
+          path_prefix_rules:
+            /admin: admin
+          default_access: authenticated

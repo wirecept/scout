@@ -1,0 +1,3 @@
+dependency_overrides:
+  scout_annotations:
+    path: ../scout_annotations

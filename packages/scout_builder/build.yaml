@@ -1,0 +1,8 @@
+builders:
+  scout_builder:
+    import: "package:scout_builder/scout_builder.dart"
+    builder_factories: ["scoutBuilder"]
+    build_extensions: {"$package$": ["scout.manifest.json"]}
+    auto_apply: root_package
+    build_to: source
+    required_inputs: [".dart"]

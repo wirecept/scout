@@ -1,0 +1,103 @@
+---
+title: CI integration
+description: Catch breaking capability changes before they reach production.
+---
+
+Two commands cover CI: `scout validate` checks correctness, `scout diff` catches breaking changes.
+
+## The complete CI step
+
+```yaml
+# .github/workflows/ci.yml
+- name: Scout capability check
+  run: |
+    dart pub global activate scout_cli
+    scout scan
+    scout validate
+    git show HEAD~1:scout.manifest.json > /tmp/scout-base.json 2>/dev/null || cp scout.manifest.json /tmp/scout-base.json
+    scout diff /tmp/scout-base.json scout.manifest.json
+```
+
+The `2>/dev/null || cp` fallback handles the first commit, when there is no previous manifest to compare against.
+
+## What each command catches
+
+**`scout scan`** — Regenerates `scout.manifest.json` from source. Fails if build_runner encounters an analysis error.
+
+**`scout validate`** — Structural correctness:
+- Route IDs referenced in capabilities exist in the routes list
+- Authenticated routes each have at least one capability
+- Capability IDs are valid snake_case
+
+**`scout diff`** — Capability contract:
+- Removed capability → exit 1
+- Permission removed from a capability → exit 1 (named owner shown)
+- Capability access narrowed: public → authenticated → exit 1
+
+## Example output on a breaking PR
+
+```
+Scout Diff
+  Baseline: /tmp/scout-base.json (3.2.1)
+  Head:     scout.manifest.json (3.3.0)
+
+Breaking Changes (2):
+  - REMOVED   withdraw_leave  "Withdraw Leave Application"  [owner: student-team]
+  - NARROWED  view_attendance  permissions removed: [parent:read]  [owner: academics-team]
+
+Changes (1):
+  + ADDED   ● apply_leave_with_attachment  "Apply for Leave with Attachment"
+
+  Result: FAIL  2 breaking, 1 info
+```
+
+The PR fails. The `[owner: ...]` field tells you which team to notify. Any team that declared `@Owner('student-team')` on their capabilities is responsible for the breaking change.
+
+## Safe changes that pass CI
+
+- Adding capabilities (`+ ADDED`)
+- Adding permissions to existing capabilities
+- Changing a capability's access from authenticated → public
+
+## Post diff to a PR comment (optional)
+
+```yaml
+- name: Scout diff summary
+  if: github.event_name == 'pull_request'
+  run: |
+    git show origin/${{ github.base_ref }}:scout.manifest.json > /tmp/scout-base.json
+    scout diff /tmp/scout-base.json scout.manifest.json > /tmp/scout-diff.txt || true
+    gh pr comment ${{ github.event.pull_request.number }} --body "$(cat /tmp/scout-diff.txt)"
+  env:
+    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+## Pre-commit hook
+
+`scout init` installs a pre-commit hook that re-runs `scout scan` whenever a Dart file is staged:
+
+```sh
+scout init
+```
+
+The hook writes to `.git/hooks/pre-commit`:
+
+```sh
+#!/bin/sh
+if git diff --cached --name-only | grep -q '\.dart$'; then
+  scout scan --quiet && git add scout.manifest.json
+fi
+```
+
+You never push a stale manifest.
+
+## Commit the manifest
+
+`scout.manifest.json` belongs in git. It's deterministic, human-readable, and diffs cleanly:
+
+```sh
+git add scout.manifest.json
+git commit -m "chore: update capability manifest"
+```
+
+Keeping it in version history is what lets `scout diff` compare against the previous state.

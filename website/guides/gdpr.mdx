@@ -1,0 +1,113 @@
+---
+title: GDPR compliance
+description: Use Scout to generate GDPR Article 30 records from your capability annotations.
+---
+
+Scout's `gdpr` field on `@Capability` does two things: it tells AI tools which capabilities touch personal data, and it feeds `scout audit gdpr`, which generates a GDPR Article 30 Data Processing Activity record from your annotations.
+
+## Tag your capabilities
+
+```dart
+@Capability(
+  id: 'view_medical_history',
+  label: 'View Medical History',
+  permissions: ['records:read'],
+  owner: 'clinical-team',
+  gdpr: GdprClass.sensitive,   // Article 9 special category
+)
+class MedicalHistoryScreen extends StatelessWidget { ... }
+
+@Capability(
+  id: 'book_appointment',
+  label: 'Book Appointment',
+  permissions: ['appointments:write'],
+  owner: 'scheduling-team',
+  gdpr: GdprClass.personal,    // name, DOB, contact info
+)
+class BookAppointmentScreen extends StatelessWidget { ... }
+```
+
+**`GdprClass.sensitive`** covers Article 9 special categories: health data, biometric data, genetic data, political opinions, religious beliefs. Requires explicit consent.
+
+**`GdprClass.personal`** covers Article 6 personal data: names, email addresses, IDs, location data. Requires a lawful basis (contract, legitimate interest, etc.).
+
+**`GdprClass.none`** is the default. No personal data accessed.
+
+<Warning>
+`owner` is required for `GdprClass.sensitive` capabilities. `scout audit gdpr --fail-on-unowned-sensitive` exits non-zero if any sensitive capability lacks an owner. Add this to CI.
+</Warning>
+
+## Generate the Article 30 record
+
+```sh
+scout audit gdpr
+```
+
+```
+GDPR Article 30 Data Processing Activity Record
+Generated: 2026-06-21 | App: Patient Portal v2.3.0
+
+SPECIAL CATEGORY DATA (Article 9) — 6 capabilities
+Lawful basis: Explicit consent / Healthcare provision
+
+  view_medical_history       [clinical-team]
+    Data: Medical history, diagnoses, medications, allergies
+    Permissions: records:read
+    Roles: doctor, nurse
+
+  view_prescription          [pharmacy-team]
+    Data: Prescription details, dosages, medication names
+    Permissions: prescriptions:read
+    Roles: patient, doctor, nurse, pharmacist
+
+  [... 4 more ...]
+
+PERSONAL DATA (Article 6) — 18 capabilities
+Lawful basis: Contract / Legitimate interest
+
+  book_appointment           [scheduling-team]
+  view_appointment_history   [scheduling-team]
+  update_patient_profile     [admin-team]
+  [... 15 more ...]
+
+RETENTION SUMMARY
+  Special category: doctor:90d, nurse:30d (per consent form)
+  Personal data: 7 years (billing regulatory requirement)
+```
+
+Save as HTML for your compliance records:
+
+```sh
+scout audit gdpr --format html > gdpr-article-30-$(date +%Y-%m-%d).html
+```
+
+## CI gate
+
+```yaml
+- name: Scout GDPR check
+  run: |
+    scout validate --strict
+    scout audit gdpr --fail-on-unowned-sensitive
+    scout diff --fail-on-breaking
+```
+
+This catches:
+- A sensitive capability added without an owner
+- A capability's GDPR class being downgraded (e.g. `sensitive` to `none`)
+- A capability being removed without a documented reason
+
+## What the AI understands
+
+With Scout MCP connected, you can ask:
+
+```
+What patient data does a nurse access?
+```
+
+Claude calls `get_role_capabilities({ role: "nurse" })` and filters by `gdpr != "none"`:
+
+```
+A nurse accesses:
+  Sensitive (Article 9): view_medical_history, record_vital_signs, view_lab_results
+  Personal (Article 6): view_appointment_calendar, update_patient_contact_info
+```

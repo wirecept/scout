@@ -1,0 +1,28 @@
+name: scout
+
+packages:
+  - packages/**
+  - example/**
+
+command:
+  bootstrap:
+    usePubspecOverrides: true
+
+scripts:
+  test:
+    exec: dart test
+    description: Run all Dart tests in this project.
+    packageFilters:
+      dirExists: test
+  
+  analyze:
+    exec: dart analyze .
+    description: Run dart analyzer in all packages.
+  
+  format:
+    exec: dart format .
+    description: Run dart format in all packages.
+    
+  publish:all:
+    run: dart pub global run melos publish --no-dry-run -y
+    description: Publish all packages to pub.dev.

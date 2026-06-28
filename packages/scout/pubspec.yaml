@@ -1,0 +1,27 @@
+name: scout
+description: >
+  Scout — Application Capability Intelligence Platform.
+  The single entry point for Scout developers. Provides all capability
+  annotations (@Capability, @Permission, @Workflow, @FeatureFlag, @Owner)
+  plus the ScoutManifest typed model for reading scout.manifest.json
+  programmatically — in a single import with zero transitive dependencies.
+version: 0.1.0
+repository: https://github.com/wirecept/scout
+issue_tracker: https://github.com/wirecept/scout/issues
+homepage: https://github.com/wirecept/scout
+topics:
+  - scout
+  - capability-intelligence
+  - flutter
+  - annotations
+  - ai
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  scout_annotations: ^0.1.0
+
+dev_dependencies:
+  lints: "^3.0.0"
+  test: "^1.24.0"

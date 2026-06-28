@@ -1,0 +1,14 @@
+name: scout_router_example
+description: Example showing scout_router generating a route manifest.
+publish_to: none
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  scout_router:
+    path: ../
+
+dev_dependencies:
+  build_runner: "^2.4.0"
+  lints: "^3.0.0"

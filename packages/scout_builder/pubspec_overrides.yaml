@@ -1,0 +1,10 @@
+# Local development overrides — path deps for monorepo use.
+# pubspec.yaml uses hosted version constraints (for pub.dev publishing).
+# This file makes `dart pub get` resolve from local source instead.
+dependency_overrides:
+  scout_annotations:
+    path: ../scout_annotations
+  scout_router:
+    path: ../scout_router
+  scout_openapi:
+    path: ../scout_openapi

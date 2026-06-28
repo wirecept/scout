@@ -1,0 +1,129 @@
+---
+title: "@Capability"
+description: Full field reference for the @Capability annotation.
+---
+
+`@Capability` goes on a Flutter `Widget` class (typically a `StatelessWidget` or `StatefulWidget` that's the target of a `GoRoute`). Scout's builder picks it up at compile time.
+
+```dart
+import 'package:scout_annotations/scout_annotations.dart';
+
+@Capability(
+  id: 'mark_attendance',
+  label: 'Mark Attendance',
+  category: 'Attendance Management',
+  description: 'Record attendance for all students in a class session.',
+  permissions: ['attendance:write'],
+  preconditions: ['authenticated_user', 'selected_class'],
+  relatedCapabilities: ['view_attendance', 'bulk_mark_attendance'],
+  analyticsEvent: 'attendance_marked',
+  owner: 'attendance-team',
+  gdpr: GdprClass.personal,
+  offlineCapable: false,
+)
+class MarkAttendanceScreen extends StatefulWidget { ... }
+```
+
+## Fields
+
+### `id`
+```dart
+id: 'mark_attendance'
+```
+
+Snake_case, verb_noun. Used as the stable identifier in the manifest, in MCP tool calls, and in `scout diff` output. Changing this is a breaking change.
+
+### `label`
+```dart
+label: 'Mark Attendance'
+```
+
+Human-readable name. Shown in AI responses, `scout capability list`, and the `.cursorrules` export.
+
+### `description`
+```dart
+description: 'Record attendance for all students in a class session. '
+    'Requires selecting a class, date, and marking each student present or absent.',
+```
+
+One to two sentences. Write what the user accomplishes, not what the screen renders. This text goes directly into AI context windows.
+
+### `category`
+```dart
+category: 'Attendance Management'
+```
+
+Groups capabilities in `scout capability list`, the permission matrix, and exported docs. Use noun phrases like "Fee Management" or "Clinical Records". Consistent casing across your codebase makes the output cleaner.
+
+### `permissions`
+```dart
+permissions: ['attendance:write']
+```
+
+List of permission IDs this capability requires. Should match IDs declared with `@Permission`. Format: `resource:action`. Scout validates these references: a permission ID that doesn't exist in any `@Permission` annotation is a `scout validate` failure.
+
+### `preconditions`
+```dart
+preconditions: ['authenticated_user', 'selected_class']
+```
+
+Runtime conditions that must be true before this capability is accessible. Freeform strings: Scout records them in the manifest but doesn't evaluate them. Useful for AI context so Claude knows this capability requires a class to be selected first.
+
+### `relatedCapabilities`
+```dart
+relatedCapabilities: ['view_attendance', 'bulk_mark_attendance']
+```
+
+IDs of related capabilities. Included in `get_capability` MCP responses so AI can suggest related actions.
+
+### `owner`
+```dart
+owner: 'attendance-team'
+```
+
+Team or individual accountable for this capability. Required by `--fail-on-unowned-sensitive` in CI. Included in `scout diff` output so the right team gets notified on breaking changes.
+
+### `gdpr`
+```dart
+gdpr: GdprClass.personal    // name, contact info, IDs
+gdpr: GdprClass.sensitive   // health, financial, biometric (Article 9)
+gdpr: GdprClass.none        // no personal data (default)
+```
+
+Controls which capabilities appear in `scout audit gdpr` output. `GdprClass.sensitive` capabilities also require `owner` to pass `--fail-on-unowned-sensitive`.
+
+### `analyticsEvent`
+```dart
+analyticsEvent: 'attendance_marked'
+```
+
+Analytics event name fired when this capability is used. Scout records it in the manifest, which is useful for generating analytics documentation alongside capability docs.
+
+### `offlineCapable`
+```dart
+offlineCapable: false  // default: true
+```
+
+Whether this capability works without a network connection. Recorded in the manifest for offline-first design documentation.
+
+### `featureFlags`
+```dart
+featureFlags: ['new_attendance_ui']
+```
+
+Feature flag IDs that gate this capability. Should match IDs declared with `@FeatureFlag`. Capabilities gated behind flags are marked accordingly in `scout capability list`.
+
+---
+
+## Validation rules
+
+`scout validate` checks:
+- `id` is unique across all capabilities
+- `id` format is `snake_case`
+- All `permissions` IDs exist in a `@Permission` declaration
+- All `featureFlags` IDs exist in a `@FeatureFlag` declaration
+- `GdprClass.sensitive` capabilities have a non-empty `owner`
+
+<Tip>
+Run `scout lint` for style warnings on top of validation. It catches things like IDs that don't follow verb_noun format or descriptions that are too short.
+</Tip>

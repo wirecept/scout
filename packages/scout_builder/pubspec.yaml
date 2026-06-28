@@ -1,0 +1,32 @@
+name: scout_builder
+description: >
+  Scout build_runner plugin — analyses @Capability annotations, go_router
+  routes, and API endpoints to produce scout.manifest.json at compile time.
+  Zero runtime overhead; all analysis happens at build time.
+version: 0.1.0
+repository: https://github.com/wirecept/scout
+issue_tracker: https://github.com/wirecept/scout/issues
+topics:
+  - scout
+  - capability-intelligence
+  - flutter
+  - build-runner
+  - code-generation
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  analyzer: ">=6.4.1 <8.0.0"
+  build: "^2.4.0"
+  glob: "^2.1.0"
+  path: "^1.9.0"
+  source_gen: "^1.5.0"
+  scout_openapi: ^0.1.0
+  scout_router: ^0.1.0
+  scout_annotations: ^0.1.0
+
+dev_dependencies:
+  build_runner: "^2.4.0"
+  lints: "^3.0.0"
+  test: "^1.24.0"

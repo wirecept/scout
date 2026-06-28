@@ -1,0 +1,103 @@
+{
+  "$schema": "https://mintlify.com/schema.json",
+  "name": "Scout",
+  "logo": {
+    "dark": "/logo/scout.svg",
+    "light": "/logo/scout.svg"
+  },
+  "favicon": "/logo/scout.svg",
+  "colors": {
+    "primary": "#10B981",
+    "light": "#34D399",
+    "dark": "#059669",
+    "background": {
+      "light": "#FAFAFA",
+      "dark": "#09090B"
+    },
+    "anchors": {
+      "from": "#10B981",
+      "to": "#34D399"
+    }
+  },
+  "font": {
+    "headings": {
+      "family": "Plus Jakarta Sans"
+    },
+    "body": {
+      "family": "Inter"
+    }
+  },
+  "modeToggle": {
+    "default": "dark"
+  },
+  "topbarLinks": [
+    {
+      "name": "GitHub",
+      "url": "https://github.com/wirecept/scout"
+    }
+  ],
+  "topbarCtaButton": {
+    "name": "Get Started",
+    "url": "/learn/install"
+  },
+  "anchors": [
+    {
+      "name": "GitHub",
+      "icon": "github",
+      "url": "https://github.com/wirecept/scout"
+    },
+    {
+      "name": "pub.dev",
+      "icon": "box",
+      "url": "https://pub.dev/packages/scout"
+    }
+  ],
+  "navigation": [
+    {
+      "group": "Overview",
+      "pages": ["introduction"]
+    },
+    {
+      "group": "Learn",
+      "pages": ["learn/install", "learn/annotate", "learn/ci"]
+    },
+    {
+      "group": "Reference",
+      "pages": [
+        "reference/capability",
+        "reference/annotations",
+        "reference/cli",
+        "reference/mcp"
+      ]
+    },
+    {
+      "group": "Guides",
+      "pages": [
+        "guides/claude-code",
+        "guides/cursor-windsurf",
+        "guides/gdpr",
+        "guides/school-app",
+        "guides/healthcare"
+      ]
+    },
+    {
+      "group": "Packages",
+      "pages": [
+        "packages/scout",
+        "packages/scout-openapi",
+        "packages/scout-router"
+      ]
+    },
+    {
+      "group": "Contributing",
+      "pages": ["contributing", "contributing/roadmap"]
+    }
+  ],
+  "footerSocials": {
+    "github": "https://github.com/wirecept/scout"
+  },
+  "search": {
+    "prompt": "Ask anything about Scout..."
+  },
+  "css": "/styles.css"
+}

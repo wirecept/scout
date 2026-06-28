@@ -1,0 +1,151 @@
+---
+title: School management app
+description: A complete Scout integration walkthrough using a Flutter school management app with 41 capabilities.
+---
+
+A real Flutter school management app: 5 roles, 41 capabilities, 34 routes, 67 API endpoints. This walkthrough covers the full Scout setup from a cold project.
+
+## App at a glance
+
+| | |
+|---|---|
+| Platform | Flutter mobile + web |
+| Roles | `student`, `teacher`, `admin`, `parent`, `public` |
+| Capabilities | 41 (28 explicit, 9 inferred, 4 AI-suggested) |
+| Routes | 34 |
+| API endpoints | 67 |
+
+## Step 1: Initial scan (no annotations yet)
+
+```sh
+scout scan
+```
+
+```
+Scout scan complete — 847ms
+
+  Sources:   34 routes | 67 API endpoints | 0 @Capability annotations
+  Result:    32 capabilities inferred, 9 candidates (low confidence)
+  Coverage:  78%
+```
+
+78% from inference alone. The 9 candidates are screens where Scout couldn't confidently derive a capability: `/reports/export`, `/settings/notifications`, etc.
+
+## Step 2: Annotate the important screens
+
+Add `scout_annotations` to `pubspec.yaml`, then annotate the top-level screens:
+
+```dart
+// lib/features/attendance/screens/mark_attendance_screen.dart
+@Capability(
+  id: 'mark_attendance',
+  label: 'Mark Attendance',
+  category: 'Attendance Management',
+  description: 'Record attendance for all students in a class session.',
+  permissions: ['attendance:write'],
+  preconditions: ['authenticated_user', 'selected_class'],
+  relatedCapabilities: ['view_attendance', 'bulk_mark_attendance'],
+  analyticsEvent: 'attendance_marked',
+  owner: 'attendance-team',
+  gdpr: GdprClass.personal,
+)
+class MarkAttendanceScreen extends StatefulWidget { ... }
+```
+
+```dart
+// lib/features/fees/screens/pay_fees_screen.dart
+@Capability(
+  id: 'pay_fees_online',
+  label: 'Pay Fees Online',
+  category: 'Fee Management',
+  description: 'Make an online payment for outstanding school fees.',
+  permissions: ['fees:pay'],
+  preconditions: ['authenticated_user', 'has_outstanding_fees'],
+  owner: 'payments-team',
+  gdpr: GdprClass.personal,
+  offlineCapable: false,
+)
+class PayFeesScreen extends StatelessWidget { ... }
+```
+
+After annotating 28 key screens and re-scanning, those capabilities have `confidence: 1.0` and the inferred ones fill in the rest.
+
+## Step 3: Declare permissions
+
+```dart
+// lib/permissions.dart
+@Permission(id: 'attendance:read',  roles: ['student', 'teacher', 'admin', 'parent'])
+class AttendanceReadPermission {}
+
+@Permission(id: 'attendance:write', roles: ['teacher', 'admin'])
+class AttendanceWritePermission {}
+
+@Permission(id: 'grades:write',     roles: ['teacher', 'admin'])
+class GradesWritePermission {}
+
+@Permission(id: 'fees:pay',         roles: ['student', 'parent'])
+class FeePayPermission {}
+```
+
+## Step 4: Validate
+
+```sh
+scout validate --strict
+```
+
+```
+  PASS  41 capabilities have valid IDs
+  PASS  All permissions referenced in capabilities exist
+  PASS  All GDPR-tagged capabilities have owners
+  WARN  Orphan route: /settings/advanced [authenticated] — no linked capability
+```
+
+Fix the orphan by adding a `@Capability` to that screen, then commit the manifest.
+
+## The permission matrix
+
+```sh
+scout audit permissions
+```
+
+```
+| Capability                | student | teacher | admin | parent |
+|---------------------------|---------|---------|-------|--------|
+| view_attendance           | ✓       | ✓       | ✓     | ✓      |
+| mark_attendance           |         | ✓       | ✓     |        |
+| submit_grades             |         | ✓       | ✓     |        |
+| view_grades               | ✓       | ✓       | ✓     | ✓      |
+| pay_fees_online           | ✓       |         | ✓     | ✓      |
+| manage_users              |         |         | ✓     |        |
+| generate_school_report    |         |         | ✓     |        |
+```
+
+## Claude Code integration
+
+With `scout serve --mcp --transport stdio` configured in `.claude/settings.json`:
+
+```
+You: What can a teacher do?
+
+Claude: A teacher has 10 capabilities across 4 categories:
+
+  Attendance (3): Mark, View, Export Attendance
+  Academic (4): Submit Grades, View Grades, Export Grade Report, Create Assessment
+  Communication (2): Send Announcement, View Messages
+  Timetable (1): View Timetable
+
+  (Called get_role_capabilities({ role: "teacher" }) — 1 MCP round-trip)
+```
+
+```
+You: A parent is asking why they can't see their child's grades.
+
+Claude: Parents have view_grades access (grades:read). If a parent can't view grades,
+  likely causes:
+  1. grades:read requires 'authenticated_user' — check session state
+  2. The grade_entry_open precondition on submit_grades affects teachers only,
+     not view access
+  3. Check the route guard at GET /grades — view_grades maps there
+
+  (Used get_capability("view_grades") + check_access({ role: "parent", ... }))
+```

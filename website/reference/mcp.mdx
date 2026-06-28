@@ -1,0 +1,202 @@
+---
+title: MCP tools
+description: The 7 MCP tools exposed by scout_mcp and how to call them.
+---
+
+`scout_mcp` implements the [Model Context Protocol](https://modelcontextprotocol.io/) over `stdio`. It exposes 7 tools Claude Code, Cursor, and Windsurf call to query your capability graph.
+
+See [Claude Code setup](/guides/claude-code) or [Cursor/Windsurf setup](/guides/cursor-windsurf) for configuration.
+
+---
+
+## Tools
+
+### list_capabilities
+
+Returns capabilities, with optional filters.
+
+```json
+{
+  "name": "list_capabilities",
+  "parameters": {
+    "role":     "teacher",
+    "category": "attendance",
+    "access":   "authenticated",
+    "search":   "export"
+  }
+}
+```
+
+All parameters are optional. Omit them all to return every capability.
+
+---
+
+### get_capability
+
+Full detail for a single capability by ID.
+
+```json
+{
+  "name": "get_capability",
+  "parameters": {
+    "id": "mark_attendance"
+  }
+}
+```
+
+Returns the full capability object including `permissions`, `gdpr_class`, `offline_capable`, and linked `route_id`.
+
+---
+
+### get_role_capabilities
+
+All capabilities accessible by a given role. This is the primary tool Claude calls when asked _"what can a teacher do?"_.
+
+```json
+{
+  "name": "get_role_capabilities",
+  "parameters": {
+    "role": "teacher"
+  }
+}
+```
+
+One tool call instead of reading 30+ source files.
+
+---
+
+### get_permission_matrix
+
+The full role × capability matrix.
+
+```json
+{
+  "name": "get_permission_matrix",
+  "parameters": {}
+}
+```
+
+Returns:
+```json
+{
+  "roles": ["admin", "parent", "student", "teacher"],
+  "capabilities": [
+    {
+      "id": "mark_attendance",
+      "label": "Mark Attendance",
+      "roles": [true, false, false, true]
+    }
+  ]
+}
+```
+
+Useful when auditing who can access what across the entire app.
+
+---
+
+### check_access
+
+Boolean check: can this role use this capability?
+
+```json
+{
+  "name": "check_access",
+  "parameters": {
+    "role":          "student",
+    "capability_id": "mark_attendance"
+  }
+}
+```
+
+```json
+{
+  "allowed": false,
+  "role": "student",
+  "capability_id": "mark_attendance",
+  "reason": "Role \"student\" not in allowed roles: [admin, teacher]"
+}
+```
+
+---
+
+### find_capability_for_route
+
+Find which capability owns a route path.
+
+```json
+{
+  "name": "find_capability_for_route",
+  "parameters": {
+    "path":   "/attendance/mark",
+    "method": "POST"
+  }
+}
+```
+
+---
+
+### get_app_context
+
+Returns the complete context object: all capabilities, category breakdown, and app metadata. Use this for broad _"what does this app do?"_ questions, or to seed a system prompt for in-app AI features.
+
+```json
+{
+  "name": "get_app_context",
+  "parameters": {}
+}
+```
+
+```json
+{
+  "app": { "name": "SchoolERP", "version": "3.2.1" },
+  "summary": {
+    "total_capabilities": 22,
+    "annotated": 21,
+    "inferred": 1,
+    "total_routes": 22
+  },
+  "categories": {
+    "attendance": 3,
+    "academic_records": 4,
+    "finance": 3,
+    "communication": 3
+  },
+  "capabilities": [ ... ]
+}
+```
+
+---
+
+## Transport
+
+`scout_mcp` uses **stdio** transport only: it runs as a subprocess managed by your AI tool. No port, no daemon, no configuration beyond adding it to `mcpServers`.
+
+```sh
+# Start the server manually (for testing)
+dart run scout_mcp:scout_serve --mcp --transport stdio
+```
+
+The server also starts an HTTP REST API on `:4242` by default, for browser and curl access:
+
+```sh
+dart run scout_mcp:scout_serve          # MCP + REST
+dart run scout_mcp:scout_serve --mcp    # MCP only
+dart run scout_mcp:scout_serve --rest   # REST only
+```
+
+## REST API
+
+When the REST server is running, these endpoints mirror the MCP tools:
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/capabilities` | `list_capabilities` with query params |
+| `GET` | `/api/v1/capabilities/:id` | `get_capability` |
+| `GET` | `/api/v1/roles/:role/capabilities` | `get_role_capabilities` |
+| `GET` | `/api/v1/graph` | `get_app_context` |
+| `GET` | `/api/v1/health` | Health check |
+| `GET` | `/manifest.json` | Raw manifest |
+
+```sh
+curl http://localhost:4242/api/v1/roles/teacher/capabilities | jq '.teacher | length'
+```

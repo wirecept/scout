@@ -1,0 +1,127 @@
+---
+title: scout
+description: The umbrella package, bundling annotations and the ScoutManifest typed model.
+---
+
+The `scout` package covers most projects: it re-exports all annotations from `scout_annotations` and adds `ScoutManifest`, a typed Dart model for reading `scout.manifest.json`.
+
+```sh
+dart pub add scout
+```
+
+## Using annotations
+
+`import 'package:scout/scout.dart'` gives you everything from `scout_annotations`:
+
+```dart
+import 'package:scout/scout.dart';
+
+@Capability(
+  id: 'pay_fees_online',
+  label: 'Pay Fees Online',
+  gdpr: GdprClass.personal,
+)
+class PayFeesScreen extends StatelessWidget { ... }
+```
+
+See [All annotations](/reference/annotations) for the full reference.
+
+## Reading the manifest
+
+`ScoutManifest` reads `scout.manifest.json` and gives you typed access to the capability graph:
+
+```dart
+import 'dart:io';
+import 'package:scout/scout.dart';
+
+void main() {
+  final json = jsonDecode(File('.scout/manifest.json').readAsStringSync());
+  final manifest = ScoutManifest.fromJson(json);
+
+  // All capabilities
+  print(manifest.capabilities.length);  // 41
+
+  // Capabilities for a role
+  final teacherCaps = manifest.capabilitiesForRole('teacher');
+  print(teacherCaps.map((c) => c.label).join(', '));
+
+  // Single capability by ID
+  final cap = manifest.capabilityById('mark_attendance');
+  print(cap?.description);
+
+  // Route by ID
+  final route = manifest.routeById('attendance_mark_route');
+  print(route?.path);  // /attendance/mark
+}
+```
+
+## ScoutManifest API
+
+### Properties
+
+| Property | Type | Description |
+|---|---|---|
+| `app` | `ScoutApp` | App metadata (name, version, roles) |
+| `capabilities` | `List<CapabilityNode>` | All capabilities |
+| `routes` | `List<RouteNode>` | All routes |
+| `schemas` | `List<SchemaNode>` | All data schemas |
+| `permissions` | `List<PermissionNode>` | All permission declarations |
+| `featureFlags` | `List<FeatureFlagNode>` | All feature flag declarations |
+| `workflows` | `List<WorkflowNode>` | All workflow declarations |
+| `generatedAt` | `DateTime` | When the manifest was generated |
+| `scoutVersion` | `String` | Scout version that generated it |
+
+### Methods
+
+**`capabilitiesForRole(String role)`** → `List<CapabilityNode>`
+
+Returns all capabilities accessible by the given role. A capability is accessible to a role if any of its `permissions` are held by that role, or if it has no permissions (publicly accessible).
+
+**`capabilityById(String id)`** → `CapabilityNode?`
+
+Returns null if no capability with that ID exists.
+
+**`routeById(String id)`** → `RouteNode?`
+
+Returns null if no route with that ID exists.
+
+**`toJson()`** → `Map<String, dynamic>`
+
+Round-trips back to JSON. Useful for writing modified manifests or testing.
+
+## CapabilityNode fields
+
+```dart
+class CapabilityNode {
+  final String id;
+  final String label;
+  final String? description;
+  final String? category;
+  final String? verb;
+  final DiscoveryTier discoveryTier;   // annotated | inferred | aiSuggested
+  final double confidence;             // 0.0–1.0
+  final bool requiresAuth;
+  final List<String> permissions;
+  final List<String> preconditions;
+  final List<String> relatedCapabilities;
+  final String? routeId;
+  final List<String> apiIds;
+  final String? owner;
+  final GdprClass gdpr;
+  final bool offlineCapable;
+  final List<String> featureFlags;
+  final String? analyticsEvent;
+  final AiTool? aiTool;
+}
+```
+
+## Package breakdown
+
+Use individual packages when you need finer-grained dependencies:
+
+| Package | Use when |
+|---|---|
+| `scout` | Default: one dependency, everything included |
+| `scout_annotations` | Only need annotations, not the manifest model |
+| `scout_builder` | The build_runner plugin (usually a `dev_dependency`) |
+| `scout_cli` | Installed globally with `pub global activate` |

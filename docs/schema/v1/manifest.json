@@ -1,0 +1,548 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://scout-standard.dev/schema/v1/manifest.json",
+  "title": "Scout Manifest",
+  "description": "Scout Application Capability Intelligence Platform — manifest schema v1. See https://github.com/wirecept/scout for tooling.",
+  "type": "object",
+  "required": ["$schema", "scout_version", "generated_at", "app", "capabilities"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://scout-standard.dev/schema/v1/manifest.json"
+    },
+    "scout_version": {
+      "type": "string",
+      "description": "Scout manifest format version. Currently '1.0'.",
+      "pattern": "^\\d+\\.\\d+$"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of when this manifest was generated."
+    },
+    "app": { "$ref": "#/definitions/AppInfo" },
+    "capabilities": {
+      "type": "array",
+      "description": "Ordered list of application capabilities. The core of the manifest.",
+      "items": { "$ref": "#/definitions/CapabilityNode" }
+    },
+    "routes": {
+      "type": "array",
+      "description": "Route entries extracted by scout_router from go_router configuration.",
+      "items": { "$ref": "#/definitions/RouteNode" },
+      "default": []
+    },
+    "api_endpoints": {
+      "type": "array",
+      "description": "API endpoint entries extracted by scout_openapi from @ApiService classes.",
+      "items": { "$ref": "#/definitions/ApiEndpointNode" },
+      "default": []
+    },
+    "schemas": {
+      "type": "array",
+      "description": "Data model schemas referenced by capabilities and endpoints.",
+      "items": { "$ref": "#/definitions/SchemaNode" },
+      "default": []
+    },
+    "permissions": {
+      "type": "array",
+      "description": "Named permissions declared with @Permission annotations.",
+      "items": { "$ref": "#/definitions/PermissionNode" },
+      "default": []
+    },
+    "feature_flags": {
+      "type": "array",
+      "description": "Feature flags declared with @FeatureFlag annotations.",
+      "items": { "$ref": "#/definitions/FeatureFlagNode" },
+      "default": []
+    },
+    "workflows": {
+      "type": "array",
+      "description": "Multi-step capability sequences declared with @Workflow annotations.",
+      "items": { "$ref": "#/definitions/WorkflowNode" },
+      "default": []
+    }
+  },
+  "definitions": {
+    "AppInfo": {
+      "type": "object",
+      "description": "Metadata about the application that generated this manifest.",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Application display name."
+        },
+        "version": {
+          "type": "string",
+          "description": "Application version string (semver recommended)."
+        },
+        "type": {
+          "type": "string",
+          "description": "Application platform type.",
+          "enum": ["flutter_mobile", "flutter_web", "flutter_desktop", "dart_server", "dart_cli", "other"]
+        },
+        "base_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Base URL of the application's backend API."
+        },
+        "roles": {
+          "type": "array",
+          "description": "All user roles defined in the application.",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "description": {
+          "type": "string",
+          "description": "Plain-English description of the application."
+        },
+        "repository": {
+          "type": "string",
+          "format": "uri",
+          "description": "Source repository URL."
+        }
+      }
+    },
+    "CapabilityNode": {
+      "type": "object",
+      "description": "A named, structured description of something a user can accomplish in the application.",
+      "required": ["id", "label", "category", "discovery_tier"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Globally unique snake_case identifier. Convention: verb_noun (e.g. 'mark_attendance').",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Human-readable display name (e.g. 'Mark Attendance')."
+        },
+        "description": {
+          "type": "string",
+          "description": "Plain-English description of what the user can accomplish. Used by AI systems to understand and route requests."
+        },
+        "category": {
+          "type": "string",
+          "description": "Functional category grouping (e.g. 'Attendance Management', 'Leave', 'Fees')."
+        },
+        "verb": {
+          "type": "string",
+          "description": "Action verb derived from the capability ID or annotation (e.g. 'mark', 'view', 'create', 'delete')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject noun of the capability (e.g. 'attendance', 'leave_request', 'fee_payment')."
+        },
+        "discovery_tier": {
+          "type": "string",
+          "description": "How this capability was discovered. 'annotated' is highest confidence (explicit @Capability); 'inferred' from route/API analysis; 'ai_suggested' from AI-assisted review.",
+          "enum": ["annotated", "inferred", "ai_suggested"]
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Confidence score 0.0–1.0. Always 1.0 for 'annotated'; varies for 'inferred' and 'ai_suggested'.",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "source_file": {
+          "type": "string",
+          "description": "Relative path to the Dart source file that defines this capability (e.g. 'lib/screens/attendance/mark_attendance_screen.dart')."
+        },
+        "source_line": {
+          "type": "integer",
+          "description": "Line number of the @Capability annotation in source_file.",
+          "minimum": 1
+        },
+        "requires_auth": {
+          "type": "boolean",
+          "description": "Whether this capability requires an authenticated user.",
+          "default": true
+        },
+        "permissions": {
+          "type": "array",
+          "description": "Permission identifiers required to invoke this capability. References PermissionNode.id entries.",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "preconditions": {
+          "type": "array",
+          "description": "State keys that must be true before invoking this capability (e.g. 'authenticated_user', 'selected_semester').",
+          "items": { "type": "string" }
+        },
+        "offline_capable": {
+          "type": "boolean",
+          "description": "Whether this capability can function without a network connection.",
+          "default": false
+        },
+        "gdpr": {
+          "type": "string",
+          "description": "GDPR data classification. 'none': no personal data; 'personal': name, email, etc.; 'sensitive': health, biometrics.",
+          "enum": ["none", "personal", "sensitive"],
+          "default": "none"
+        },
+        "owner": {
+          "type": "string",
+          "description": "Team or individual responsible for this capability. Used by 'scout diff' to notify owners of breaking changes."
+        },
+        "analytics_event": {
+          "type": "string",
+          "description": "Analytics event name emitted when this capability is used."
+        },
+        "related_capabilities": {
+          "type": "array",
+          "description": "IDs of related capabilities for AI navigation hints.",
+          "items": { "type": "string" }
+        },
+        "route_id": {
+          "type": "string",
+          "description": "ID of the RouteNode that navigates to this capability's screen."
+        },
+        "api_ids": {
+          "type": "array",
+          "description": "IDs of ApiEndpointNode entries that this capability invokes.",
+          "items": { "type": "string" }
+        },
+        "feature_flag_id": {
+          "type": "string",
+          "description": "ID of the FeatureFlagNode that gates this capability, if any."
+        },
+        "ai_tool": { "$ref": "#/definitions/AiTool" },
+        "tags": {
+          "type": "array",
+          "description": "Arbitrary string tags for custom filtering and tooling.",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "AiTool": {
+      "type": "object",
+      "description": "OpenAI-compatible function / MCP tool definition derived from this capability.",
+      "required": ["name", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Tool name. Matches CapabilityNode.id."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description passed to the AI when choosing this tool."
+        },
+        "parameters": { "$ref": "#/definitions/AiToolParameterSchema" }
+      }
+    },
+    "AiToolParameterSchema": {
+      "type": "object",
+      "description": "JSON Schema fragment describing the AI tool's input parameters.",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "object"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/AiToolParameterProperty" }
+        },
+        "required": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "AiToolParameterProperty": {
+      "type": "object",
+      "description": "A single AI tool input parameter.",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string" },
+        "description": { "type": "string" },
+        "format": { "type": "string" },
+        "enum": { "type": "array", "items": { "type": "string" } },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" }
+      }
+    },
+    "RouteNode": {
+      "type": "object",
+      "description": "A route extracted from the go_router configuration by scout_router.",
+      "required": ["id", "path"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable identifier for this route. Derived from name if present, otherwise from path."
+        },
+        "path": {
+          "type": "string",
+          "description": "Route path with parameter placeholders (e.g. '/pets/:id' or '/pets/{id}')."
+        },
+        "name": {
+          "type": "string",
+          "description": "GoRoute name if declared."
+        },
+        "access": {
+          "type": "string",
+          "description": "Access level label assigned by access_levels or path_prefix_rules config (e.g. 'public', 'authenticated', 'admin')."
+        },
+        "path_params": {
+          "type": "array",
+          "description": "Path parameter names extracted from the route path.",
+          "items": { "type": "string" }
+        },
+        "query_params": {
+          "type": "array",
+          "description": "Query parameter names declared on this route.",
+          "items": { "type": "string" }
+        },
+        "extra_type": {
+          "type": "string",
+          "description": "Dart class name of the state.extra argument, if statically resolvable."
+        },
+        "extra_fields": {
+          "type": "array",
+          "description": "Public fields of the extra_type class.",
+          "items": { "$ref": "#/definitions/FieldSummary" }
+        },
+        "guard": {
+          "type": "string",
+          "description": "Name of the redirect guard function, if any."
+        },
+        "source_file": {
+          "type": "string",
+          "description": "Relative path to the Dart source file where this route is declared."
+        },
+        "children": {
+          "type": "array",
+          "description": "Nested child routes.",
+          "items": { "$ref": "#/definitions/RouteNode" }
+        }
+      }
+    },
+    "ApiEndpointNode": {
+      "type": "object",
+      "description": "An API endpoint extracted from @ApiService/@Endpoint annotations by scout_openapi.",
+      "required": ["id", "path", "method"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable identifier (operationId). Defaults to 'lowerCamelCase(className)_methodName'."
+        },
+        "path": {
+          "type": "string",
+          "description": "Full path (basePath + path) with OpenAPI parameter syntax (e.g. '/pets/{id}')."
+        },
+        "method": {
+          "type": "string",
+          "description": "HTTP method.",
+          "enum": ["get", "post", "put", "patch", "delete", "head", "options"]
+        },
+        "summary": { "type": "string" },
+        "description": { "type": "string" },
+        "deprecated": { "type": "boolean", "default": false },
+        "internal": {
+          "type": "boolean",
+          "description": "When true, this endpoint is tagged x-internal and omitted when exclude_internal is set.",
+          "default": false
+        },
+        "tag": {
+          "type": "string",
+          "description": "OpenAPI tag (from @ApiService.tag or class name)."
+        },
+        "request_schema_ref": {
+          "type": "string",
+          "description": "Name of the request body SchemaNode."
+        },
+        "response_schema_ref": {
+          "type": "string",
+          "description": "Name of the response body SchemaNode."
+        },
+        "path_params": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ParameterSummary" }
+        },
+        "query_params": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ParameterSummary" }
+        },
+        "responses": {
+          "type": "object",
+          "description": "HTTP status code → description map (e.g. {'200': 'OK', '404': 'Not found'}).",
+          "additionalProperties": { "type": "string" }
+        },
+        "source_file": { "type": "string" }
+      }
+    },
+    "SchemaNode": {
+      "type": "object",
+      "description": "A data model schema used by capabilities, routes, or endpoints.",
+      "required": ["name", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Schema component name (OpenAPI $ref target, e.g. 'Pet', 'PagePet', 'PetRequest')."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["object", "enum", "primitive", "array"],
+          "description": "Top-level kind."
+        },
+        "description": { "type": "string" },
+        "source_class": {
+          "type": "string",
+          "description": "Original Dart class name before generic substitution (e.g. 'Page' for 'PagePet')."
+        },
+        "type_args": {
+          "type": "array",
+          "description": "Generic type arguments for parameterized schemas.",
+          "items": { "type": "string" }
+        },
+        "nullable": { "type": "boolean", "default": false },
+        "fields": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FieldSummary" }
+        },
+        "required_fields": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "enum_values": {
+          "type": "array",
+          "description": "Enum constant values (only for kind: 'enum').",
+          "items": { "type": "string" }
+        },
+        "source_file": { "type": "string" }
+      }
+    },
+    "FieldSummary": {
+      "type": "object",
+      "required": ["name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "description": "JSON key (serialization name)." },
+        "dart_name": { "type": "string", "description": "Dart field name when different from name." },
+        "type": { "type": "string", "description": "OpenAPI-style type string (e.g. 'string', 'integer', 'Pet', 'array[Pet]')." },
+        "nullable": { "type": "boolean", "default": false },
+        "required": { "type": "boolean", "default": true },
+        "description": { "type": "string" }
+      }
+    },
+    "ParameterSummary": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string", "default": "string" },
+        "required": { "type": "boolean", "default": true },
+        "description": { "type": "string" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "enum_values": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "PermissionNode": {
+      "type": "object",
+      "description": "A named permission declared with @Permission.",
+      "required": ["id", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier. Convention: resource:action (e.g. 'attendance:write').",
+          "pattern": "^[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$"
+        },
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "roles": {
+          "type": "array",
+          "description": "Roles that hold this permission by default.",
+          "items": { "type": "string" }
+        },
+        "capability_ids": {
+          "type": "array",
+          "description": "IDs of capabilities that require this permission.",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "FeatureFlagNode": {
+      "type": "object",
+      "description": "A feature flag declared with @FeatureFlag that gates a capability.",
+      "required": ["id", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique snake_case identifier.",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "default_value": {
+          "type": "boolean",
+          "description": "Flag default (typically false for unreleased features).",
+          "default": false
+        },
+        "capability_ids": {
+          "type": "array",
+          "description": "IDs of capabilities gated by this flag.",
+          "items": { "type": "string" }
+        },
+        "owner": { "type": "string" }
+      }
+    },
+    "WorkflowNode": {
+      "type": "object",
+      "description": "A multi-step capability sequence declared with @Workflow.",
+      "required": ["id", "label", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique snake_case identifier.",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "description": "Ordered list of steps in this workflow.",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/WorkflowStep" }
+        }
+      }
+    },
+    "WorkflowStep": {
+      "type": "object",
+      "required": ["order", "capability_id"],
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Step number (1-based)."
+        },
+        "capability_id": {
+          "type": "string",
+          "description": "ID of the CapabilityNode for this step."
+        },
+        "description": {
+          "type": "string",
+          "description": "Step-specific description (overrides capability description if provided)."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "When true, this step may be skipped.",
+          "default": false
+        }
+      }
+    }
+  }
+}

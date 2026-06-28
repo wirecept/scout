@@ -1,0 +1,149 @@
+name: scout
+
+on:
+  push:
+    paths:
+      - 'packages/**'
+      - '.github/workflows/scout.yml'
+  pull_request:
+    paths:
+      - 'packages/**'
+      - '.github/workflows/scout.yml'
+
+jobs:
+  scout_annotations:
+    name: scout_annotations
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/scout_annotations
+    strategy:
+      matrix:
+        sdk: ['3.3.0', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      - run: dart test
+
+  scout:
+    name: scout
+    runs-on: ubuntu-latest
+    needs: scout_annotations
+    defaults:
+      run:
+        working-directory: packages/scout
+    strategy:
+      matrix:
+        sdk: ['3.3.0', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      - run: dart test
+
+  scout_openapi:
+    name: scout_openapi
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/scout_openapi
+    strategy:
+      matrix:
+        sdk: ['3.3.0', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      - run: dart test
+
+  scout_router:
+    name: scout_router
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/scout_router
+    strategy:
+      matrix:
+        sdk: ['3.3.0', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      - run: dart test
+
+  scout_builder:
+    name: scout_builder
+    runs-on: ubuntu-latest
+    needs: [scout_annotations, scout_openapi, scout_router]
+    defaults:
+      run:
+        working-directory: packages/scout_builder
+    strategy:
+      matrix:
+        sdk: ['3.3.0', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      - run: dart test
+
+  scout_cli:
+    name: scout_cli
+    runs-on: ubuntu-latest
+    needs: scout_annotations
+    defaults:
+      run:
+        working-directory: packages/scout_cli
+    strategy:
+      matrix:
+        sdk: ['3.3.0', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      - run: dart test
+
+  scout_mcp:
+    name: scout_mcp
+    runs-on: ubuntu-latest
+    needs: scout_cli
+    defaults:
+      run:
+        working-directory: packages/scout_mcp
+    strategy:
+      matrix:
+        sdk: ['3.3.0', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      - run: dart test

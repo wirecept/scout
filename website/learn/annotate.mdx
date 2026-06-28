@@ -1,0 +1,113 @@
+---
+title: Add annotations
+description: Use @Capability to go from inferred to exact capability definitions.
+---
+
+Scout's inference gets you to 65–75% accuracy without any code changes. For screens that matter, `@Capability` makes it exact. Start with your auth screens, GDPR-tagged data, and anything with complex permissions.
+
+## Add the annotation package
+
+```sh
+dart pub add scout_annotations
+```
+
+Or use the umbrella package (annotations + manifest model):
+
+```sh
+dart pub add scout
+```
+
+## Annotate a screen
+
+```dart
+import 'package:scout_annotations/scout_annotations.dart';
+
+@Capability(
+  id: 'mark_attendance',
+  label: 'Mark Attendance',
+  category: 'Attendance Management',
+  description: 'Record attendance for all students in a class session.',
+  permissions: ['attendance:write'],
+  preconditions: ['authenticated_user', 'selected_class'],
+  owner: 'attendance-team',
+  gdpr: GdprClass.personal,
+)
+class MarkAttendanceScreen extends StatefulWidget {
+  const MarkAttendanceScreen({super.key});
+  // ...
+}
+```
+
+Run `scout scan` again. That capability now has `"discovery_tier": "annotated"` and `"confidence": 1.0` in the manifest.
+
+## What each field does
+
+| Field | When to set it |
+|---|---|
+| `id` | Always. Snake_case, verb_noun format: `mark_attendance`, `pay_fees`. |
+| `label` | Always. Human-readable name shown in AI responses. |
+| `description` | Always on any screen users navigate to. One sentence, action-oriented. |
+| `permissions` | When you have an RBAC system. Format: `resource:action`. |
+| `owner` | For any screen touching sensitive or GDPR data. Required for `scout audit gdpr`. |
+| `gdpr` | `GdprClass.personal` (names, contact info) or `GdprClass.sensitive` (health, financial). |
+
+The rest are optional. See the [full field reference](/reference/capability).
+
+## Which screens to annotate
+
+Annotate top-level screens: the things users navigate to, not helper dialogs or internal components. A good rule: if there's a `GoRoute` pointing to it, it probably deserves a `@Capability`.
+
+Scout's inferred capabilities handle the rest. To see which inferences Scout is uncertain about:
+
+```sh
+scout scan --show-candidates
+```
+
+## Annotate permissions and workflows
+
+If you have an RBAC system, declare your permissions explicitly:
+
+```dart
+@Permission(
+  id: 'attendance:write',
+  label: 'Write Attendance',
+  description: 'Record and update attendance.',
+  roles: ['teacher', 'admin'],
+)
+class AttendanceWritePermission {}
+```
+
+Multi-step flows get a `@Workflow`:
+
+```dart
+@Workflow(
+  id: 'fee_payment_workflow',
+  label: 'Pay Fees',
+  steps: [
+    WorkflowStep(order: 1, capabilityId: 'view_fee_structure'),
+    WorkflowStep(order: 2, capabilityId: 'view_fee_dues'),
+    WorkflowStep(order: 3, capabilityId: 'pay_fees_online'),
+    WorkflowStep(order: 4, capabilityId: 'download_fee_receipt', optional: true),
+  ],
+)
+class FeePaymentWorkflow {}
+```
+
+## Re-scan and validate
+
+```sh
+scout scan && scout validate
+```
+
+```
+  PASS  41 capabilities have valid IDs
+  PASS  All permissions referenced in capabilities exist
+  WARN  2 capabilities missing 'description' field
+         mark_bulk_attendance, export_timetable
+```
+
+Fix the warnings, then commit the updated manifest.
+
+---
+
+Next: [Lock it into CI](/learn/ci) so breaking capability changes are caught automatically.

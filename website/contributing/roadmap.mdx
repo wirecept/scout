@@ -1,0 +1,36 @@
+---
+title: Roadmap
+description: Where Scout is headed and what we're working on.
+---
+
+Scout is early. The core works: `scout scan` runs, the MCP server answers queries, and the inference is good enough to be useful on a real project. What's missing is the rest of the workflow, and that's what we're building.
+
+## What we're working on now
+
+The immediate focus is making the annotation-to-CI loop solid.
+
+`@Capability` and the other annotations need to be on pub.dev as a stable package. `scout validate` and `scout diff` need to be reliable enough that teams trust them in CI, not just run them, but actually block deploys on the result. The MCP server needs more tools to cover the queries AI tools actually make, not just the ones we anticipated.
+
+Everything right now is about earning the right to be in a real team's build pipeline.
+
+## What's coming after that
+
+Once the core workflow is stable, we want Scout to feel like a first-class part of the Flutter development experience.
+
+A VS Code extension with gutter annotations and autocomplete for `@Capability`. A Flutter DevTools panel where you can browse the capability graph visually. GDPR compliance records that generate from your annotations with one command. Monorepo support for teams using Melos.
+
+These aren't features for the sake of features. Each one closes a gap between "technically works" and "I'd recommend this to my team."
+
+## What we're thinking about longer term
+
+A hosted registry where teams can push capability snapshots, track changes across releases, and query manifests from services they don't own. Not required; Scout stays fully local by default. But it's useful for teams that span multiple apps or backend services.
+
+We're also thinking about what it looks like when `scout.manifest.json` becomes as automatic as `pubspec.yaml`: just there, always up to date, always queryable.
+
+## What's not on the roadmap
+
+React Native, cross-platform specifications, app store integrations. These might happen eventually, but we're not planning for them. Scout is a Flutter tool. We'd rather do that well than spread thin.
+
+---
+
+If there's a use case you need that isn't here, [open an issue](https://github.com/wirecept/scout/issues) with the `enhancement` label.

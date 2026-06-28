@@ -1,0 +1,117 @@
+---
+title: Install & first scan
+description: Install Scout and run your first capability scan in under five minutes.
+---
+
+Install the CLI and run your first scan. No code changes required for the first pass.
+
+## Requirements
+
+- Dart SDK ≥ 3.0 (ships with Flutter)
+- A Flutter project using [go_router](https://pub.dev/packages/go_router)
+
+## Install the CLI
+
+```sh
+dart pub global activate scout_cli
+```
+
+Verify:
+
+```sh
+scout --version
+# scout 0.1.0
+```
+
+If `scout` isn't found, add `$HOME/.pub-cache/bin` to your `PATH`:
+
+```sh
+# ~/.bashrc or ~/.zshrc
+export PATH="$PATH:$HOME/.pub-cache/bin"
+```
+
+## Add Scout to your project
+
+```sh
+cd your_flutter_app
+scout init
+```
+
+`scout init` writes `.scout/config.yaml` and installs a git pre-commit hook. It auto-detects your router file name and app name.
+
+## Add the build dependency
+
+In `pubspec.yaml`:
+
+```yaml
+dev_dependencies:
+  scout_builder: ^0.1.0
+  build_runner: ^2.4.0
+```
+
+In `build.yaml` (create it if missing):
+
+```yaml
+targets:
+  $default:
+    builders:
+      scout_builder:
+        enabled: true
+```
+
+## Run your first scan
+
+```sh
+scout scan
+```
+
+```
+Scout scan complete — 847ms
+
+  Sources:   34 routes | 28 @Capability annotations
+  Result:    41 capabilities (28 annotated, 13 inferred)
+```
+
+If no routes are found, check that your `build.yaml` targets the right package and that your router file is named `router.dart` or `app_router.dart`. You can override the path in `.scout/config.yaml`:
+
+```yaml
+router_file: lib/navigation/my_router.dart
+```
+
+## Inspect what was found
+
+```sh
+scout graph show
+```
+
+```
+ATTENDANCE
+  ● mark_attendance    Mark Attendance     [teacher, admin]
+  ● view_attendance    View Attendance     [teacher, admin, student, parent]
+
+FINANCE
+  ● pay_fees           Pay Fees            [student, parent]
+  ● view_fee_statement View Fee Statement  [student, parent, admin]
+```
+
+A filled dot (●) is an annotated capability; an open dot (○) is inferred from the route name.
+
+For a visual overview:
+
+```sh
+scout visualize
+# Writes scout-capabilities.html — open in any browser
+```
+
+## Commit the manifest
+
+`scout.manifest.json` is deterministic. Commit it so `scout diff` can compare against it later:
+
+```sh
+git add scout.manifest.json
+git commit -m "chore: add scout capability manifest"
+```
+
+---
+
+**Next:** [Add @Capability annotations](/learn/annotate) to improve description quality and ownership on the screens that matter most.

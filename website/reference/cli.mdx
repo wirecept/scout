@@ -1,0 +1,252 @@
+---
+title: CLI reference
+description: All scout commands with flags and example output.
+---
+
+All commands run from your Flutter project root. Install once with `dart pub global activate scout_cli`.
+
+---
+
+## scout doctor
+
+Diagnose setup issues before anything else. Run this first on a new project.
+
+```sh
+scout doctor
+```
+
+```
+Scout Doctor
+
+  ✓ Dart SDK found: Dart SDK version: 3.12.2
+  ✓ Flutter found.
+  ✗ build_runner not in pubspec.yaml dev_dependencies.
+     Fix: Add to pubspec.yaml:
+          dev_dependencies:
+            build_runner: ^2.4.0
+            scout_builder: ^0.1.0
+  ! No router file found at common paths.
+     Fix: Configure in .scout/config.yaml:
+          router_file: lib/your/router.dart
+
+  ● 1 failure(s), 1 warning(s). Fix the issues above, then run `scout scan`.
+```
+
+Exit code 0 = ready to scan. Exit code 1 = setup incomplete.
+
+---
+
+## scout init
+
+Bootstrap Scout in a project. Run this once before anything else.
+
+```sh
+scout init
+```
+
+Auto-detects your router file and app name. Creates `.scout/config.yaml` and installs a git pre-commit hook that re-runs `scout scan` whenever a Dart file is staged.
+
+---
+
+## scout scan
+
+Regenerate `scout.manifest.json` from source.
+
+```sh
+scout scan
+scout scan --validate   # scan then run validate in one step
+scout scan --strict     # exit 1 if validate finds any failure
+```
+
+Wraps `dart run build_runner build`. The manifest is written to your project root and is intended to be committed to git.
+
+```
+Scout scan complete — 847ms
+
+  Sources:   34 routes | 28 @Capability annotations
+  Result:    41 capabilities (28 annotated, 13 inferred)
+```
+
+---
+
+## scout validate
+
+Check the capability graph for correctness. Use as a CI gate.
+
+```sh
+scout validate
+scout validate --strict   # exit 1 on warnings too
+```
+
+Checks:
+- All capability IDs are valid `snake_case`
+- All `route_id` references point to a real route
+- No authenticated routes are missing a linked capability
+- All `@Capability` annotations have descriptions
+- Low-confidence inferences are surfaced as warnings
+
+```
+  PASS  41 capabilities have valid IDs
+  FAIL  2 routes have no linked capability:
+          /admin/audit-log [admin]
+          /settings/advanced [authenticated]
+  WARN  4 capabilities missing 'description' field
+
+  Result: FAIL (1 failure, 4 warnings)
+```
+
+Exit code 0 = all checks pass. Exit code 1 = at least one failure.
+
+---
+
+## scout diff
+
+Compare two manifests and report breaking changes.
+
+```sh
+scout diff <baseline.json> <head.json>
+scout diff <baseline.json> <head.json> --fail-on-added
+```
+
+**Breaking changes (exit 1):**
+- A capability is removed
+- A permission is removed from a capability
+- A capability's access changes from public → authenticated
+
+**Safe changes (exit 0):**
+- Capabilities added
+- Permissions broadened
+- Access opened from authenticated → public
+
+**CI usage:**
+
+```sh
+# Compare HEAD vs the previous commit
+git show HEAD~1:scout.manifest.json > /tmp/base.json
+scout diff /tmp/base.json scout.manifest.json
+```
+
+```
+Scout Diff
+  Baseline: /tmp/base.json (3.2.1)
+  Head:     scout.manifest.json (3.3.0)
+
+Breaking Changes (2):
+  - REMOVED   withdraw_leave  "Withdraw Leave Application"  [owner: student-team]
+  - NARROWED  view_attendance  permissions removed: [parent:read]
+
+Changes (1):
+  + ADDED   ● apply_leave_with_attachment  "Apply for Leave with Attachment"
+
+  Result: FAIL  2 breaking, 1 info
+```
+
+---
+
+## scout graph
+
+Inspect the capability graph without a full scan.
+
+```sh
+scout graph show                   # all capabilities grouped by category
+scout graph show --filter <cat>    # filter by category
+scout graph show --access public   # only public capabilities
+scout graph tree                   # routes tree
+scout graph stats                  # summary counts
+```
+
+```
+ATTENDANCE
+  ● mark_attendance       Mark Attendance        [teacher, admin]
+  ● view_attendance       View Attendance        [teacher, admin, student, parent]
+  ● export_attendance     Export Attendance      [teacher, admin]
+
+ACADEMIC_RECORDS
+  ● submit_grades         Submit Grades          [teacher]
+  ...
+```
+
+Use `--format json` to pipe the output: `scout graph show --format json | jq '.[] | .id'`.
+
+---
+
+## scout visualize
+
+Generate a shareable, self-contained HTML capability map.
+
+```sh
+scout visualize
+scout visualize --output capabilities.html
+```
+
+Produces a single `.html` file with no external dependencies — open it in any browser. Includes:
+- All capabilities grouped by category
+- Role filter buttons (one per permission role)
+- Search
+- Color-coded tags: auth, public, gdpr, offline
+- Annotated vs inferred indicator
+
+Share the file with designers, product managers, or compliance teams who don't have access to the codebase.
+
+```
+Scout Visualize
+  App:    SchoolERP v3.2.1
+  Output: scout-capabilities.html
+  Caps:   22 (21 annotated, 1 inferred)
+  Roles:  admin, parent, student, teacher
+
+  Open in browser: file:///your/project/scout-capabilities.html
+```
+
+---
+
+## scout export
+
+Export the capability manifest in a format non-technical stakeholders can use.
+
+```sh
+scout export md                        # Markdown table (default)
+scout export csv                       # CSV for Excel/Sheets
+scout export json                      # Filtered JSON
+scout export md --output CAPABILITIES.md
+```
+
+The Markdown export groups capabilities by category with columns for auth, roles, GDPR class, and offline support. Use it in your project wiki, design handoffs, or compliance documentation.
+
+---
+
+## scout audit
+
+Three compliance and governance subcommands.
+
+```sh
+scout audit gdpr                        # GDPR Article 30 record
+scout audit gdpr --output gdpr.md       # Write to file
+scout audit permissions                 # Role × capability matrix
+scout audit owners                      # Team ownership breakdown
+```
+
+**`scout audit gdpr`** — Generates a structured record of all capabilities that process personal or special-category data (Articles 4 and 9). Output is Markdown, ready to paste into your DPA or hand to a DPO.
+
+**`scout audit permissions`** — Prints a terminal table of every role × capability combination. Useful for access-control reviews and finding over-privileged roles.
+
+**`scout audit owners`** — Groups capabilities by the `@Owner` annotation. Highlights unowned capabilities that have no team responsible for them — especially useful when a `scout diff` reports a breaking change and you need to know who caused it.
+
+---
+
+## Global flags
+
+| Flag | Description |
+|---|---|
+| `--manifest <path>` | Path to `scout.manifest.json` (default: `scout.manifest.json`) |
+| `--help` | Print help for the current command |
+| `--version` | Print the Scout CLI version |
+
+---
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Success — no failures |
+| `1` | Failure — see output for details |
